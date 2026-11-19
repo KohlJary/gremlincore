@@ -41,13 +41,12 @@ def out_dir():
 
 def claude(system, prompt, model=None):
     model = model or config()["models"]["eval"]
-    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     with tempfile.TemporaryDirectory() as d:
         sp = Path(d) / "system.txt"
         sp.write_text(system)
         r = subprocess.run(["claude", "-p", "--model", model, "--tools", "",
                             "--no-session-persistence", "--system-prompt-file", str(sp), prompt],
-                           cwd=d, env=env, capture_output=True, text=True, timeout=900)
+                           cwd=d, capture_output=True, text=True, timeout=900)
     return r.stdout.strip()
 
 

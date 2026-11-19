@@ -16,15 +16,14 @@ COMMANDS = ("init", "queue", "ledger", "wf", "lessons", "wake", "tui", "talk", "
 
 
 def talk(argv):
-    """Run Claude Code from the home. ANTHROPIC_API_KEY is unset so the
-    session uses your Claude login, not an API key that bills per token
-    (and isn't scoped to this agent). Same as bin/gremlin."""
+    """Run Claude Code from the home, with your environment as it is: however
+    you log in to Claude Code (subscription, API key, Bedrock, Vertex), the
+    agent uses the same. Same as bin/gremlin."""
     claude = shutil.which("claude")
     if not claude:
         raise SystemExit("`claude` (Claude Code) isn't on PATH. Today the agent runs on Claude Code; see README.")
     os.chdir(home.root())
-    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
-    os.execve(claude, [claude, *argv], env)
+    os.execve(claude, [claude, *argv], dict(os.environ))
 
 
 def main(argv=None):
