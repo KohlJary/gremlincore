@@ -4,7 +4,7 @@ exits non-zero, so a script that chains them stops instead of pretending.
 import sys
 from meatbag import work_guard
 
-DISTILL = """meatbag distill: not built yet.
+DISTILL = """meatbag distill: not built yet. Design: docs/distill.md.
 
 What it will do: read data/distill/{convictions,moves}.jsonl (from
 `meatbag snapshot`) plus corpus/gremlin_hunt.jsonl, and write first drafts
