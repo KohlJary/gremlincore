@@ -83,7 +83,7 @@ your corrections live, and corrections show what you are *not*.
 
 **Tier 2: your own long-form writing.** This has no AI in the loop, so
 it's the cleanest voice there is.
-- Substack export, RSS and Atom feeds, WordPress WXR, Medium export, Ghost JSON
+- Newsletter platform exports (posts CSV plus HTML), RSS and Atom feeds, WordPress WXR, Medium export, Ghost JSON
 - Markdown folders (notes vaults, blogs-in-git)
 - Sent mail only, from an mbox (Gmail Takeout). Never the inbox.
 
@@ -148,7 +148,7 @@ own later rereading of that era is the anchor.
 
 ## 4. Extract, merge, pack
 
-- **Extract:** one reader per shard. The reader prompt is in robokohl's
+- **Extract:** one reader per shard. The reader prompt is in the first persona's
   packing protocol; port it as a parameterized template. Quote verbatim
   with a hard cap per shard ("a line earns a slot only if a paraphrase
   would lose something"). Kinds: conviction, move, bit, hurt, taste,
@@ -204,7 +204,7 @@ wins, distill made a costume, and we say so.
 
 1. Schema v2 and an adapter interface, with the two existing adapters ported to it.
 2. `select`: paste and echo detection, plus voice diarization with subject confirmation.
-3. Claude Code and Substack/RSS adapters: tier 1 and tier 2, both cheap.
+3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap.
 4. Locate-by-text and quotecheck fixes (quotes inside quotes).
 5. The extract → merge → pack loop, from the ported reader prompt.
 6. Ledger seeding.
