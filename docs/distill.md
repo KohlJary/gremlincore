@@ -106,6 +106,36 @@ taste it doesn't have.
 - Spotify extended streaming history, Last.fm scrobbles, Letterboxd and
   Goodreads CSVs, YouTube watch history (Takeout), Steam playtime
 
+### Voices across corpora: a people graph
+
+`speaker` points at an entity in a local people graph, built on the same
+schema as PeopleDex: entities (person, org, daemon), attributes with a
+platform key, per-attribute provenance and confidence, typed relationships,
+and merge. Accounts and voices are many-to-many. One person has a Discord
+handle, a Bluesky handle and a sent-mail address. One account can carry two
+voices.
+
+- **Accounts resolve by handle.** Each adapter emits `(platform, handle)`
+  for every turn. A handle seen before maps to its entity. A new one creates
+  a candidate, and the subject confirms any cross-platform merge ("is this
+  Discord handle the same person as that email?"). The model only proposes
+  merges. It never commits one.
+- **Voices inside your own accounts are diarized.** Self-declarations ("it's
+  X speaking") are labeled examples, and the corpus is full of them. They
+  train a per-voice fingerprint (function words, pronoun pattern,
+  punctuation, sign-offs, how the voice refers to the subject). That
+  fingerprint proposes a voice for each unlabeled turn, and the subject
+  confirms. Stylometry on short chat turns is weak, so confirmation is the
+  real classifier and the fingerprint just sorts the queue.
+- **Each confirmed voice is its own entity**, related to the subject. It
+  can get its own persona, or none, and that's its call.
+- **Other people never ship.** Their entities and handles stay in the
+  local graph. Turns carry only a hashed entity id, and nothing from the
+  graph enters `persona/`.
+- **The graph belongs to the subject.** Don't import an agent's own people
+  memory to build it. An agent's observations about the people it knows
+  are its memory, not a data source.
+
 ## 2. Select: only what you typed
 
 The lessons from the hand run, in the order they bite:
