@@ -1,6 +1,6 @@
 # meatbag distill: design
 
-Status: design; step 1 of the build order is built (turn schema v2 and the adapter interface), step 2's paste and echo half (`meatbag select`), step 3's Claude Code and feed adapters, and step 4 (locate by text, quotecheck's outer quotes). `meatbag distill` is still a stub (`meatbag/stubs.py`).
+Status: design; step 1 of the build order is built (turn schema v2 and the adapter interface), step 2's paste and echo half (`meatbag select`), step 3's Claude Code and feed adapters, step 4 (locate by text, quotecheck's outer quotes), and step 7 (mechanical redaction). `meatbag distill` is still a stub (`meatbag/stubs.py`).
 This is what it should become, built from one person's year of doing it by
 hand, the first working persona, its blind tests and its mistakes.
 
@@ -240,5 +240,5 @@ wins, distill made a costume, and we say so.
 4. Locate-by-text and quotecheck fixes (quotes inside quotes). **Built**: `meatbag/locate.py` (an index of the subject's turns; a quote under 80% found is dropped), and quotecheck reads a packed entry's outer quote up to its date.
 5. The extract → merge → pack loop, from the ported reader prompt.
 6. Ledger seeding.
-7. Mechanical redaction, which gates tier 4 entirely.
+7. Mechanical redaction, which gates tier 4 entirely. **Built** (`meatbag redact`): emails, phone numbers, @handles and the names in `[filters] redact_names` become placeholders, other people's speakers keep only a hash, and only counts are kept.
 8. The tier 3, 4 and 5 adapters, one at a time, each with a fixture.

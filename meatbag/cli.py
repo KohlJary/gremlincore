@@ -5,6 +5,7 @@ run in a work home (work = true in gremlin.toml), and exits 4. In pipeline order
 
   meatbag normalize EXPORT ...        Claude / ChatGPT exports, Claude Code logs, RSS/Atom -> data/turns.jsonl
   meatbag select                      only what you typed: pastes, quotes, echoes marked -> data/selected.jsonl
+  meatbag redact                      emails, phone numbers, @handles, listed names out -> data/redacted.jsonl
   meatbag mine tag                    one domain label per conversation (local model)
   meatbag mine moves                  overrides, convictions, gremlin flags (local model)
   meatbag sort                        sort gremlin flags: gremlin / out_there / funny / hurt
@@ -23,7 +24,7 @@ import importlib
 import sys
 
 COMMANDS = {
-    "normalize": "normalize", "select": "select_typed", "mine": "mine", "sort": "sort_gremlin", "hunt": "gremlin_hunt",
+    "normalize": "normalize", "select": "select_typed", "redact": "redact", "mine": "mine", "sort": "sort_gremlin", "hunt": "gremlin_hunt",
     "holdout": "holdout", "open-corpus": "open_corpus", "snapshot": "distill_snapshot",
     "quotecheck": "quotecheck", "voice": "voice", "arms": "arms", "report": "morning_report",
 }

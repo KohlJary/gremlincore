@@ -66,6 +66,10 @@ DEFAULTS = {
         # "always reject the expert" from it. Rows that match stay as
         # context and never become MOVES. Regex fragments, case-insensitive.
         "do_not_generalize": [],
+        # Other people's names to redact wherever they appear in your corpus, before any
+        # reader sees it (meatbag redact). Contact details (emails, phone numbers,
+        # @handles) are redacted without being listed.
+        "redact_names": [],
     },
     "voice": {
         # Every source defaults to empty: read nothing until you say so.
