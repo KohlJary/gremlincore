@@ -4,6 +4,7 @@ Run from the agent's home (or set GREMLIN_HOME). Every command refuses to
 run in a work home (work = true in gremlin.toml), and exits 4. In pipeline order:
 
   meatbag normalize EXPORT ...        Claude / ChatGPT exports, Claude Code logs, RSS/Atom -> data/turns.jsonl
+  meatbag voices [decide REF WHO|list] turns on your account someone else typed: proposed, you decide
   meatbag select                      only what you typed: pastes, quotes, echoes marked -> data/selected.jsonl
   meatbag redact                      emails, phone numbers, @handles, listed names out -> data/redacted.jsonl
   meatbag mine tag                    one domain label per conversation (local model)
@@ -24,7 +25,7 @@ import importlib
 import sys
 
 COMMANDS = {
-    "normalize": "normalize", "select": "select_typed", "redact": "redact", "mine": "mine", "sort": "sort_gremlin", "hunt": "gremlin_hunt",
+    "normalize": "normalize", "select": "select_typed", "redact": "redact", "voices": "voices", "mine": "mine", "sort": "sort_gremlin", "hunt": "gremlin_hunt",
     "holdout": "holdout", "open-corpus": "open_corpus", "snapshot": "distill_snapshot",
     "quotecheck": "quotecheck", "voice": "voice", "arms": "arms", "report": "morning_report",
 }
