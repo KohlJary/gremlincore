@@ -70,3 +70,36 @@ def test_the_schema_refuses_what_it_doesnt_know_and_hashes_other_people():
     h = speaker_id("discord", "somebody#1234")
     assert h.startswith("h:") and "somebody" not in h and h == speaker_id("discord", "somebody#1234")
     assert turn("x", "c", "", 0, None, "self", "self", "dm", "hi", note="")["meta"] == {}
+
+
+def test_claude_code_keeps_only_what_a_person_typed():
+    from meatbag import adapters
+    ts = list(normalize.turns(FX / "claude_code_session.jsonl"))
+    assert adapters.detect(FX / "claude_code_session.jsonl").name == "claude-code"
+    mine = [t["text"] for t in ts if t["role"] == "self"]
+    assert mine == ["Make the RSVP form ask about dietary needs. Uncle Ray will lie about the brisket.",
+                    "Use this list:\n\nbut drop the slaw.", "this grill, not the gas one"]
+    assert [t["text"] for t in ts if t["role"] == "assistant"] == ["Added a dietary field to the RSVP form."]
+    assert ts[0]["title"] == "bbq-planner" and ts[0]["conv_id"] == "s-0001" and [t["idx"] for t in ts] == [0, 1, 2, 3]
+    assert [t["meta"].get("pasted_blocks_removed") for t in ts if t["role"] == "self"] == [None, 1, None]
+    headless = adapters.ClaudeCodeLogs(include_headless=True)
+    assert "headless prompt from a script" in [t["text"] for t in headless.turns(FX / "claude_code_session.jsonl")]
+
+
+def test_a_folder_of_session_logs_reads_as_one(tmp_path):
+    import shutil
+    (tmp_path / "proj").mkdir()
+    shutil.copy(FX / "claude_code_session.jsonl", tmp_path / "proj" / "a.jsonl")
+    assert len([t for t in normalize.turns(tmp_path) if t["role"] == "self"]) == 3
+
+
+def test_feeds_are_your_public_writing_as_text():
+    rss = list(normalize.turns(FX / "feed.rss.xml"))
+    assert len(rss) == 1                                            # the empty post is skipped
+    t = rss[0]
+    assert (t["source"], t["role"], t["speaker"], t["audience"]) == ("feed", "self", "self", "public")
+    assert t["text"] == "Low and slow.\nTwelve hours, no peeking."
+    assert t["title"] == "Brisket is a lifestyle" and t["ts"].startswith("2025-07-05")
+    assert t["meta"] == {"feed": "Pat Grills", "author": "Pat"} and t["conv_id"] == "https://example.invalid/brisket"
+    atom = list(normalize.turns(FX / "feed.atom.xml"))
+    assert atom[0]["text"] == "Charcoal. Next question." and atom[0]["ts"] == "2025-08-01T10:00:00Z"

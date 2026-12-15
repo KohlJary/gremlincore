@@ -3,8 +3,9 @@
 Each line of the output is one turn:
   {schema, source, conv_id, title, idx, ts, speaker, role, audience, kind, text, meta}
 role is self, other or assistant. Each format has an adapter; the first that recognises
-a file reads it (docs/export-formats.md). Today: Claude and ChatGPT exports, the zip or
-the conversations.json inside it.
+a file reads it (docs/export-formats.md). Today: Claude and ChatGPT exports (the zip or
+the conversations.json inside it), Claude Code session logs (a .jsonl or a folder of
+them) and RSS/Atom feeds.
 
   meatbag normalize path/to/export.zip [more.zip ...]   -> data/turns.jsonl
 """

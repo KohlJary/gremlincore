@@ -1,6 +1,6 @@
 # meatbag distill: design
 
-Status: design; step 1 of the build order is built (turn schema v2 and the adapter interface), and step 2's paste and echo half (`meatbag select`). `meatbag distill` is still a stub (`meatbag/stubs.py`).
+Status: design; step 1 of the build order is built (turn schema v2 and the adapter interface), step 2's paste and echo half (`meatbag select`), and step 3's Claude Code and feed adapters. `meatbag distill` is still a stub (`meatbag/stubs.py`).
 This is what it should become, built from one person's year of doing it by
 hand, the first working persona, its blind tests and its mistakes.
 
@@ -75,15 +75,17 @@ export.
 your corrections live, and corrections show what you are *not*.
 - Claude (claude.ai export, `conversations.json`): **built**
 - ChatGPT (`conversations.json`, mapping tree): **built**
-- Claude Code (`~/.claude/projects/*/*.jsonl`). Only typed user turns:
-  tool results, hook output and subagent traffic are dropped. The reader
-  already exists in the persona this came from (its `meter`).
+- Claude Code (`~/.claude/projects/*/*.jsonl`): **built**. Only typed user turns in
+  interactive sessions: tool results, hook output, subagent traffic, Claude Code's own
+  notices and headless (`claude -p`, SDK) prompts are dropped; pasted blocks and image
+  markers come out of the text.
 - Gemini (Google Takeout, Gemini Apps activity)
 - Other local agent CLIs that keep JSONL session logs
 
 **Tier 2: your own long-form writing.** This has no AI in the loop, so
 it's the cleanest voice there is.
-- Newsletter platform exports (posts CSV plus HTML), RSS and Atom feeds, WordPress WXR, Medium export, Ghost JSON
+- RSS and Atom feeds: **built** (a saved feed file; each post is a public turn, its HTML as text)
+- Newsletter platform exports (posts CSV plus HTML), WordPress WXR, Medium export, Ghost JSON
 - Markdown folders (notes vaults, blogs-in-git)
 - Sent mail only, from an mbox (Gmail Takeout). Never the inbox.
 
@@ -234,7 +236,7 @@ wins, distill made a costume, and we say so.
 
 1. Schema v2 and an adapter interface, with the two existing adapters ported to it. **Built** (`meatbag/adapters.py`): `normalize` picks the adapter that recognises a file, and v1 turns files still read (`is_self`).
 2. `select`: paste and echo detection, plus voice diarization with subject confirmation. **Pastes, quotes and echoes built** (`meatbag select`, `meatbag/select_typed.py`), by turn and by line; voices aren't.
-3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap.
+3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap. **Claude Code and RSS/Atom built**; newsletter CSV exports aren't.
 4. Locate-by-text and quotecheck fixes (quotes inside quotes).
 5. The extract → merge → pack loop, from the ported reader prompt.
 6. Ledger seeding.

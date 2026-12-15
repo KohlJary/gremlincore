@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Pat Grills</title>
+<entry><title>Charcoal versus gas</title><link href="https://example.invalid/charcoal"/>
+<id>tag:example.invalid,2025:charcoal</id><updated>2025-08-01T10:00:00Z</updated>
+<content type="html">&lt;p&gt;Charcoal. Next question.&lt;/p&gt;</content></entry>
+</feed>

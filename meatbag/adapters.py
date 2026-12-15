@@ -20,9 +20,12 @@ v1 files (role human|assistant, summary and conv_created at the top level) still
 """
 from __future__ import annotations
 
+import email.utils
 import functools
 import hashlib
+import html.parser
 import json
+import re
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -197,7 +200,171 @@ def gpt_turns(convs) -> Iterator[Dict]:
             idx += 1
 
 
-ADAPTERS: List[Adapter] = [ClaudeExport(), ChatGPTExport()]
+# -- tier 1: Claude Code session logs (~/.claude/projects/*/*.jsonl) ----------------------
+
+# Messages Claude Code writes into the user's side that nobody typed: background-task
+# notices, slash-command echoes, interruptions, other tools' relays.
+_CC_WRAPPERS = ("<task-notification", "<command-", "<local-command", "<system-reminder", "<artifact-",
+                "<bash-", "[Request interrupted", "[Pandemonium", "[Cross-session", "Caveat:")
+_CC_PASTE = re.compile(r"<pasted_content[^>]*>.*?</pasted_content[^>]*>", re.S)
+_CC_IMAGE = re.compile(r"\[Image[^\]\n]*\][ \t]*")
+
+
+def _cc_files(path: Path) -> List[Path]:
+    return sorted(path.rglob("*.jsonl")) if path.is_dir() else [path]
+
+
+def _cc_text(content) -> str:
+    if isinstance(content, str):
+        return content
+    return "\n".join(b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "text")
+
+
+class ClaudeCodeLogs(Adapter):
+    """Claude Code's session logs: a file, or a folder of them (~/.claude/projects).
+
+    Only what a person typed in an interactive session is theirs: tool results, hook
+    output, subagent (sidechain) traffic, meta records and Claude Code's own notices are
+    dropped, and so are headless runs (claude -p, the SDK), whose prompts a script wrote,
+    unless include_headless. Pasted blocks and image markers come out of the text and are
+    counted in meta. The assistant's text is kept as context (select needs it for echoes)."""
+    name, tier = "claude-code", 1
+
+    def __init__(self, include_headless: bool = False):
+        self.include_headless = include_headless
+
+    def sniff(self, path):
+        path = Path(path)
+        files = _cc_files(path) if path.is_dir() else ([path] if path.suffix == ".jsonl" else [])
+        for f in files[:5]:
+            try:
+                with f.open(errors="ignore") as fh:
+                    for line in list(fh)[:20]:
+                        d = json.loads(line)
+                        if isinstance(d, dict) and "sessionId" in d and d.get("type") in ("user", "assistant"):
+                            return True
+            except (ValueError, OSError):
+                continue
+        return False
+
+    def turns(self, path):
+        for f in _cc_files(Path(path)):
+            yield from self._file(f)
+
+    def _file(self, f: Path) -> Iterator[Dict]:
+        idx = {}
+        with f.open(errors="ignore") as fh:
+            for line in fh:
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(d, dict) or d.get("type") not in ("user", "assistant"):
+                    continue
+                if d.get("isMeta") or d.get("isSidechain"):
+                    continue
+                if not self.include_headless and d.get("entrypoint") not in (None, "cli"):
+                    continue
+                content = (d.get("message") or {}).get("content")
+                if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result"
+                                                     for b in content):
+                    continue
+                text = _cc_text(content).strip()
+                if not text:
+                    continue
+                mine = d["type"] == "user"
+                meta = {}
+                if mine:
+                    if text.startswith(_CC_WRAPPERS):
+                        continue
+                    pasted = len(_CC_PASTE.findall(text))
+                    text = _CC_IMAGE.sub("", _CC_PASTE.sub("", text)).strip()
+                    if pasted:
+                        meta["pasted_blocks_removed"] = pasted
+                    if not text:
+                        continue
+                sid = d.get("sessionId") or f.stem
+                i = idx.get(sid, 0)
+                idx[sid] = i + 1
+                yield turn("claude-code", sid, Path(d.get("cwd") or "").name, i, d.get("timestamp"),
+                           "self" if mine else "claude", "self" if mine else "assistant", "private", text,
+                           **meta)
+
+
+# -- tier 2: your own long-form writing: RSS and Atom feeds ------------------------------
+
+class _Text(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.out: List[str] = []
+
+    def handle_data(self, data):
+        self.out.append(data)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("p", "br", "li", "h1", "h2", "h3", "h4", "blockquote", "div"):
+            self.out.append("\n")
+
+
+def html_text(s: str) -> str:
+    p = _Text()
+    p.feed(s or "")
+    return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+", " ", "".join(p.out))).strip()
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _child(el, *names) -> Optional[str]:
+    for c in el:
+        if _local(c.tag) in names and (c.text or "").strip():
+            return c.text
+    return None
+
+
+def _date(s: Optional[str]) -> Optional[str]:
+    if not s:
+        return None
+    s = s.strip()
+    try:
+        return email.utils.parsedate_to_datetime(s).isoformat()
+    except (TypeError, ValueError):
+        return s   # Atom dates are ISO already
+
+
+class Feed(Adapter):
+    """An RSS or Atom feed of your own posts (a blog, a newsletter's feed), saved as a file.
+    Each post is one turn: yours, public, its HTML read as text."""
+    name, tier = "feed", 2
+
+    def sniff(self, path):
+        path = Path(path)
+        if not path.is_file() or path.suffix.lower() not in (".xml", ".rss", ".atom"):
+            return False
+        head = path.read_text(errors="ignore")[:2000]
+        return "<rss" in head or "<feed" in head
+
+    def turns(self, path):
+        import xml.etree.ElementTree as ET
+        root = ET.parse(str(path)).getroot()
+        items = [e for e in root.iter() if _local(e.tag) in ("item", "entry")]
+        feed_title = _child(root.find("{*}channel") if root.find("{*}channel") is not None else root, "title") or ""
+        for i, e in enumerate(items):
+            body = _child(e, "encoded", "content") or _child(e, "description", "summary") or ""
+            text = html_text(body)
+            if not text:
+                continue
+            link = _child(e, "link", "guid", "id")
+            if link is None:
+                ln = next((c for c in e if _local(c.tag) == "link"), None)
+                link = ln.get("href") if ln is not None else None
+            yield turn("feed", link or f"{Path(path).stem}-{i}", _child(e, "title") or "", 0,
+                       _date(_child(e, "pubDate", "published", "updated", "date")), "self", "self", "public",
+                       text, feed=feed_title, author=_child(e, "creator", "author"))
+
+
+ADAPTERS: List[Adapter] = [ClaudeExport(), ChatGPTExport(), ClaudeCodeLogs(), Feed()]
 
 
 def detect(path) -> Adapter:

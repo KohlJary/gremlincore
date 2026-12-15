@@ -158,7 +158,7 @@ gremlin init ~/robogreg --owner Greg --pronouns he/him --agent RoboGreg
 cd ~/robogreg
 # edit gremlin.toml: domains, eras, do_not_generalize, voice sources (all empty by default)
 
-meatbag normalize path/to/claude-export.zip path/to/chatgpt-export.zip
+meatbag normalize path/to/claude-export.zip path/to/chatgpt-export.zip ~/.claude/projects my-blog.rss.xml
 meatbag select          # only what you typed: AI drafts pasted back, pastes, quotes marked (data/selected.jsonl; distill will read it, the steps below don't yet)
 meatbag mine tag        # one domain per conversation (local model, resumable)
 meatbag mine moves      # overrides, convictions, gremlin flags (slow: it's every turn)

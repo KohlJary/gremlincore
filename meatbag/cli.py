@@ -3,7 +3,7 @@
 Run from the agent's home (or set GREMLIN_HOME). Every command refuses to
 run in a work home (work = true in gremlin.toml), and exits 4. In pipeline order:
 
-  meatbag normalize EXPORT.zip ...   Claude / ChatGPT exports -> data/turns.jsonl
+  meatbag normalize EXPORT ...        Claude / ChatGPT exports, Claude Code logs, RSS/Atom -> data/turns.jsonl
   meatbag select                      only what you typed: pastes, quotes, echoes marked -> data/selected.jsonl
   meatbag mine tag                    one domain label per conversation (local model)
   meatbag mine moves                  overrides, convictions, gremlin flags (local model)

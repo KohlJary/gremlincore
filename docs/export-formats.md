@@ -55,3 +55,21 @@ sources in `gremlin.toml` `[voice]`.
 
 Other people are in your transcripts. Nothing here redacts them yet; see
 the README.
+
+## Claude Code session logs (`~/.claude/projects`)
+
+Point `meatbag normalize` at the folder, or at one session's `.jsonl`. Each session is
+a conversation (`conv_id` is its session id, `title` the project folder's name). Only
+what you typed in an interactive session counts as yours: tool results, hook output,
+subagent (sidechain) traffic, meta records, Claude Code's own notices (task
+notifications, command echoes, interruptions) and headless runs (`claude -p`, the
+SDK, whose prompts a script wrote) are dropped. Pasted blocks and image markers come out
+of the text and are counted in `meta.pasted_blocks_removed`. The assistant's text is
+kept as context, so `select` can spot an AI draft pasted back.
+
+## RSS and Atom feeds
+
+A saved feed file (`.xml`, `.rss` or `.atom`) of your own posts. Each post is one turn:
+`role` self, `audience` public, its HTML read as text, `meta.feed` the feed's title.
+Empty posts are skipped. Feeds usually carry only recent posts; a platform's full
+export (not read yet) has the rest.
