@@ -1,6 +1,6 @@
 # meatbag distill: design
 
-Status: design; step 1 of the build order is built (turn schema v2 and the adapter interface). `meatbag distill` is still a stub (`meatbag/stubs.py`).
+Status: design; step 1 of the build order is built (turn schema v2 and the adapter interface), and step 2's paste and echo half (`meatbag select`). `meatbag distill` is still a stub (`meatbag/stubs.py`).
 This is what it should become, built from one person's year of doing it by
 hand, the first working persona, its blind tests and its mistakes.
 
@@ -233,7 +233,7 @@ wins, distill made a costume, and we say so.
 ## Build order
 
 1. Schema v2 and an adapter interface, with the two existing adapters ported to it. **Built** (`meatbag/adapters.py`): `normalize` picks the adapter that recognises a file, and v1 turns files still read (`is_self`).
-2. `select`: paste and echo detection, plus voice diarization with subject confirmation.
+2. `select`: paste and echo detection, plus voice diarization with subject confirmation. **Pastes, quotes and echoes built** (`meatbag select`, `meatbag/select_typed.py`), by turn and by line; voices aren't.
 3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap.
 4. Locate-by-text and quotecheck fixes (quotes inside quotes).
 5. The extract → merge → pack loop, from the ported reader prompt.
