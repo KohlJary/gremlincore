@@ -169,14 +169,19 @@ meatbag holdout         # hold out whole conversations for the eval
 meatbag open-corpus     # corpus/ without them; the full files leave the home
 meatbag hunt            # a second, high-recall gremlin pass over corpus/
 meatbag snapshot        # data/distill/: what a distiller may read
+meatbag distill         # first drafts, receipts not prose (see below)
 ```
 
-Then the honest gap: **distillation is manual for now.** `meatbag distill`
-prints what it will do and exits non-zero. Today you hand
-`data/distill/*.jsonl` to a strong model, write the results under
-`## Distilled from the corpus` in each `persona/*.md`, run
-`meatbag quotecheck persona/MOVES.md --mark` to catch paraphrases posing
-as quotes, and then edit them yourself. Your edits are what make it yours.
+Then distill. `meatbag distill` reads your typed words (after `select` and `redact`, with
+the held-out conversations gone first), shards them by time, has your local model pull
+out the lines that carry you, finds every quote again in your own turns (a line it can't
+find is dropped, not repaired), folds duplicates, and writes first drafts to
+`data/distill/drafts/`: one line per entry, what it carries, its date, core if you said
+it in more than one stretch. `--reader none` shows what it would read without reading
+it; `--into-persona` puts the drafts under `## Distilled from the corpus` in each
+`persona/*.md`. Then run `meatbag quotecheck persona/MOVES.md --mark`, and **edit them
+yourself**. That part stays manual: your edits are what make it yours. It hasn't been
+run on anyone's real corpus yet.
 
 Then talk to it:
 

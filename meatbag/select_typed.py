@@ -158,3 +158,7 @@ def main(argv=None):
     share = words["kept"] / words["all"] if words["all"] else 0
     print(f"your turns: {dict(kinds)}; {words['kept']} of {words['all']} words kept as typed "
           f"({share:.0%}) -> {out}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,8 +1,11 @@
 # meatbag distill: design
 
-Status: design; step 1 of the build order is built (turn schema v2 and the adapter interface), step 2 (`meatbag select`, `meatbag voices`), step 3's Claude Code and feed adapters, step 4 (locate by text, quotecheck's outer quotes), and step 7 (mechanical redaction). `meatbag distill` is still a stub (`meatbag/stubs.py`).
-This is what it should become, built from one person's year of doing it by
-hand, the first working persona, its blind tests and its mistakes.
+Status: steps 1-5 and 7 of the build order below are built: turn schema v2 and
+adapters (Claude, ChatGPT, Claude Code, RSS/Atom), `select` with `voices`, locate and
+quotecheck, `distill` (extract, merge, pack) and `redact`. `distill` hasn't been run on
+a real corpus yet. Steps 6 and 8, and the cross-platform people graph, aren't built.
+The design was built from one person's year of doing it by hand, the first working
+persona, its blind tests and its mistakes.
 
 The goal is the thing that persona taught us to measure: **more you per
 you**. A distilled persona has to take less of your attention to do your
@@ -238,7 +241,7 @@ wins, distill made a costume, and we say so.
 2. `select`: paste and echo detection, plus voice diarization with subject confirmation. **Built**: pastes, quotes and echoes (`meatbag select`), by turn and by line; voices (`meatbag voices`): declarations as labeled examples, a fingerprint that proposes, the subject decides, and `select` takes confirmed turns out of the subject's mouth. The people graph across platforms isn't built.
 3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap. **Claude Code and RSS/Atom built**; newsletter CSV exports aren't.
 4. Locate-by-text and quotecheck fixes (quotes inside quotes). **Built**: `meatbag/locate.py` (an index of the subject's turns; a quote under 80% found is dropped), and quotecheck reads a packed entry's outer quote up to its date.
-5. The extract → merge → pack loop, from the ported reader prompt.
+5. The extract → merge → pack loop, from the ported reader prompt. **Built** (`meatbag distill`), with a reader prompt written from this design rather than ported (the packing protocol it would come from isn't public). Not yet run on a real corpus.
 6. Ledger seeding.
 7. Mechanical redaction, which gates tier 4 entirely. **Built** (`meatbag redact`): emails, phone numbers, @handles and the names in `[filters] redact_names` become placeholders, other people's speakers keep only a hash, and only counts are kept.
 8. The tier 3, 4 and 5 adapters, one at a time, each with a fixture.

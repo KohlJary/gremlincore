@@ -121,3 +121,7 @@ def main(argv=None):
             total.update((t.get("meta") or {}).get("redacted") or {})
             n += 1
     print(f"{n} turns; redacted {dict(total) or 'nothing'} -> {out}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

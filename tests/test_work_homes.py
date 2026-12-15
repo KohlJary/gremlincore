@@ -167,7 +167,7 @@ def test_meatbag_refuses_when_cwd_is_a_work_home_but_env_points_elsewhere(tmp_pa
 def test_meatbag_still_runs_in_a_personal_home(tmp_path, monkeypatch):
     _home(tmp_path, monkeypatch)
     assert meatbag.work_home() is None
-    assert meatbag_main(["distill"]) == 3  # the stub's own exit, not the guard's
+    assert meatbag_main(["select-cases"]) == 3  # the stub's own exit, not the guard's
 
 
 # --- work context -----------------------------------------------------------

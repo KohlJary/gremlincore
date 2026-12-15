@@ -183,3 +183,7 @@ def main(argv=None):
     voices = Counter(e["proposed"] for e in q)
     print(f"{len(q)} turns for you to decide, by voice: {dict(voices) or 'none found'} -> {vd / 'queue.jsonl'}\n"
           "Decide each: meatbag voices decide REF NAME (or self). Undecided turns stay yours.", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

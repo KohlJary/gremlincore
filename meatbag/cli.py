@@ -14,7 +14,7 @@ run in a work home (work = true in gremlin.toml), and exits 4. In pipeline order
   meatbag open-corpus                 corpus/ without them; full files leave the home
   meatbag hunt                        high-recall gremlin pass over corpus/ (coarse)
   meatbag snapshot                    data/distill/: what the distiller may read
-  meatbag distill                     NOT BUILT: prints the manual steps, exits 3
+  meatbag distill [--no-eval]         extract, locate, merge, pack: first drafts in data/distill/drafts/
   meatbag select-cases                NOT BUILT: prints the manual steps, exits 3
   meatbag quotecheck FILE [--mark]    are the persona's quotes really yours?
   meatbag voice [--days N]            your other writing (default: reads nothing)
@@ -25,7 +25,7 @@ import importlib
 import sys
 
 COMMANDS = {
-    "normalize": "normalize", "select": "select_typed", "redact": "redact", "voices": "voices", "mine": "mine", "sort": "sort_gremlin", "hunt": "gremlin_hunt",
+    "normalize": "normalize", "select": "select_typed", "redact": "redact", "voices": "voices", "distill": "distill", "mine": "mine", "sort": "sort_gremlin", "hunt": "gremlin_hunt",
     "holdout": "holdout", "open-corpus": "open_corpus", "snapshot": "distill_snapshot",
     "quotecheck": "quotecheck", "voice": "voice", "arms": "arms", "report": "morning_report",
 }
@@ -39,8 +39,6 @@ def main(argv=None):
     cmd, rest = argv[0], argv[1:]
     from . import refuse_work_home, stubs
     refuse_work_home()
-    if cmd == "distill":
-        return stubs.distill(rest)
     if cmd == "select-cases":
         return stubs.select_cases(rest)
     if cmd not in COMMANDS:

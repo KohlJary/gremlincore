@@ -4,7 +4,7 @@ import pytest
 from meatbag.cli import main
 
 
-@pytest.mark.parametrize("cmd", ["distill", "select-cases"])
+@pytest.mark.parametrize("cmd", ["select-cases"])
 def test_unbuilt_steps_exit_nonzero_and_say_why(cmd, capsys):
     assert main([cmd]) != 0
     err = capsys.readouterr().err
