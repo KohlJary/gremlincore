@@ -1,99 +1,25 @@
-"""Read AI chat exports into one turn schema.
+"""Read exports into one turn schema (v2: meatbag/adapters.py, docs/distill.md section 1).
 
 Each line of the output is one turn:
-  {source, conv_id, title, summary, conv_created, idx, role, text, ts}
-role is "human" or "assistant". Works on the export zip or the
-conversations.json inside it. Claude and ChatGPT exports are told apart
-by shape (docs/export-formats.md).
+  {schema, source, conv_id, title, idx, ts, speaker, role, audience, kind, text, meta}
+role is self, other or assistant. Each format has an adapter; the first that recognises
+a file reads it (docs/export-formats.md). Today: Claude and ChatGPT exports, the zip or
+the conversations.json inside it.
 
   meatbag normalize path/to/export.zip [more.zip ...]   -> data/turns.jsonl
 """
 import argparse
 import json
 import sys
-import zipfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 from gremlincore.home import root
 from meatbag import work_guard
-
-
-def _load(path):
-    path = Path(path).expanduser()
-    if path.suffix == ".zip":
-        with zipfile.ZipFile(path) as z:
-            name = next(n for n in z.namelist() if n.endswith("conversations.json"))
-            return json.loads(z.read(name))
-    return json.loads(path.read_text())
-
-
-def _claude_text(m):
-    if m.get("text"):
-        return m["text"]
-    parts = [b.get("text", "") for b in m.get("content") or []
-             if isinstance(b, dict) and b.get("type") == "text"]
-    return "\n".join(p for p in parts if p)
-
-
-def claude_turns(convs):
-    for c in convs:
-        idx = 0
-        for m in c.get("chat_messages", []):
-            text = _claude_text(m).strip()
-            if not text:
-                continue
-            yield {
-                "source": "claude", "conv_id": c["uuid"], "title": c.get("name") or "",
-                "summary": c.get("summary") or "", "conv_created": c.get("created_at"),
-                "idx": idx, "role": "human" if m["sender"] == "human" else "assistant",
-                "text": text, "ts": m.get("created_at"),
-            }
-            idx += 1
-
-
-def _gpt_path(c):
-    """The visible branch: walk parents back from current_node."""
-    mapping, node, path = c["mapping"], c.get("current_node"), []
-    while node:
-        path.append(mapping[node])
-        node = mapping[node].get("parent")
-    return reversed(path)
-
-
-def gpt_turns(convs):
-    for c in convs:
-        created = c.get("create_time")
-        conv_created = (datetime.fromtimestamp(created, timezone.utc).isoformat()
-                        if created else None)
-        idx = 0
-        for n in _gpt_path(c):
-            m = n.get("message")
-            if not m:
-                continue
-            role = (m.get("author") or {}).get("role")
-            if role not in ("user", "assistant"):
-                continue
-            parts = (m.get("content") or {}).get("parts") or []
-            text = "\n".join(p for p in parts if isinstance(p, str)).strip()
-            if not text:
-                continue
-            ts = m.get("create_time")
-            yield {
-                "source": "gpt", "conv_id": c.get("conversation_id") or c.get("id"),
-                "title": c.get("title") or "", "summary": "", "conv_created": conv_created,
-                "idx": idx, "role": "human" if role == "user" else "assistant",
-                "text": text,
-                "ts": datetime.fromtimestamp(ts, timezone.utc).isoformat() if ts else None,
-            }
-            idx += 1
+from meatbag.adapters import claude_turns, detect, gpt_turns  # noqa: F401  (claude_turns, gpt_turns: kept for callers)
 
 
 def turns(path):
-    convs = _load(path)
-    if convs and "mapping" in convs[0]:
-        return gpt_turns(convs)
-    return claude_turns(convs)
+    return detect(path).turns(Path(path).expanduser())
 
 
 @work_guard

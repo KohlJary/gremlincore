@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import paths
 from meatbag import work_guard
+from meatbag.adapters import is_assistant, is_self  # noqa: F401
 
 MARK = " *(not verbatim)*"
 
@@ -37,7 +38,7 @@ def corpus():
     for base in (paths.corpus("turns.jsonl"), paths.data("turns.jsonl")):
         if base.exists():
             T = [_norm(t["text"]) for t in map(json.loads, base.open())
-                 if t["role"] == "human" and t["conv_id"] not in held]
+                 if is_self(t) and t["conv_id"] not in held]
             break
     vdir = paths.data("voice")
     for p in sorted(vdir.glob("*.jsonl")) if vdir.exists() else []:

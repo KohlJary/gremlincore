@@ -4,13 +4,19 @@
 inside it, and writes one turn per line to `data/turns.jsonl`:
 
 ```
-{source, conv_id, title, summary, conv_created, idx, role, text, ts}
+{schema, source, conv_id, title, idx, ts, speaker, role, audience, kind, text, meta}
 ```
 
-`role` is `human` or `assistant`. `idx` counts kept turns within a
-conversation (empty turns are skipped). Format is detected by shape: if
-the first conversation has a `mapping`, it's ChatGPT; otherwise Claude.
-Synthetic examples of both live in `tests/fixtures/`.
+That's turn schema v2 (docs/distill.md, section 1). `role` is `self`, `other` or
+`assistant`; `speaker` is `self` for you and the assistant's name for the AI (anyone
+else is a hash); `audience` is `private` for an AI chat; `kind` stays empty until
+`select` fills it in. A Claude conversation's `summary` and both exports'
+`conv_created` are in `meta`. `idx` counts kept turns within a conversation (empty
+turns are skipped). Each format has an adapter (`meatbag/adapters.py`), and the first
+that recognises the file reads it: a conversation with `chat_messages` is Claude's,
+one with a `mapping` is ChatGPT's. Files written before v2 (`role` human or
+assistant, `summary` at the top) still read. Synthetic examples of both live in
+`tests/fixtures/`.
 
 ## Claude (claude.ai: Settings, Privacy, Export data)
 

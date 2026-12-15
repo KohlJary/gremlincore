@@ -26,6 +26,7 @@ from .filters import is_paste
 from .local_llm import chat_json
 from .sort_gremlin import GREMLIN_EXAMPLES, NEAR_MISSES
 from meatbag import work_guard
+from meatbag.adapters import is_assistant, is_self  # noqa: F401
 
 
 def system(cfg=None):
@@ -61,7 +62,7 @@ def main(argv=None):
     if out.exists():
         done = {(r["conv_id"], r["idx"]) for r in map(json.loads, out.open())}
     todo = [t for t in map(json.loads, paths.corpus("turns.jsonl").open())
-            if t["role"] == "human" and len(t["text"]) > 25 and not is_paste(t["text"], owner)
+            if is_self(t) and len(t["text"]) > 25 and not is_paste(t["text"], owner)
             and (t["conv_id"], t["idx"]) not in done]
     print(f"{len(todo)} to score", file=sys.stderr)
     with out.open("a") as f:

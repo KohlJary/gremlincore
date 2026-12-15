@@ -23,6 +23,7 @@ from gremlincore.home import config
 from . import paths
 from .local_llm import chat_json
 from meatbag import work_guard
+from meatbag.adapters import is_assistant, is_self  # noqa: F401
 
 GLOSS = {
     "strategy": "planning the mission, priorities, positioning, what to do next",
@@ -106,7 +107,7 @@ def tag(model, cfg=None):
         for cid, ts in convs.items():
             if (cid,) in done:
                 continue
-            first = [t["text"][:400] for t in ts if t["role"] == "human"][:3]
+            first = [t["text"][:400] for t in ts if is_self(t)][:3]
             user = (f"Title: {ts[0]['title']}\nSummary: {ts[0]['summary'][:1500]}\n"
                     f"{owner}'s first messages:\n" + "\n---\n".join(first))
             try:
@@ -117,7 +118,7 @@ def tag(model, cfg=None):
             f.write(json.dumps({"conv_id": cid, "title": ts[0]["title"],
                                 "domain": r.get("domain"),
                                 "secondary": r.get("secondary"),
-                                "human_turns": sum(t["role"] == "human" for t in ts)}) + "\n")
+                                "human_turns": sum(is_self(t) for t in ts)}) + "\n")
             f.flush()
 
 
@@ -135,7 +136,7 @@ def moves(model, cfg=None, skip_domains=()):
         if not tg or tg["domain"] in skip_domains:
             continue
         for prev, cur in zip(ts, ts[1:]):
-            if prev["role"] == "assistant" and cur["role"] == "human" and (cid, cur["idx"]) not in done:
+            if is_assistant(prev) and is_self(cur) and (cid, cur["idx"]) not in done:
                 todo.append((tg, prev, cur))
     order = cfg["corpus"].get("domain_order") or cfg["corpus"]["domains"]
     rank = {d: i for i, d in enumerate(order)}
