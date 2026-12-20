@@ -160,6 +160,7 @@ cd ~/robogreg
 
 meatbag normalize path/to/claude-export.zip path/to/chatgpt-export.zip ~/.claude/projects my-blog.rss.xml ~/notes
 meatbag voices          # turns someone else typed on your account: proposed in a queue; you decide each (meatbag voices decide REF NAME|self)
+meatbag people          # who's who across your exports: possible merges queued; you decide each (meatbag people decide REF yes|no)
 meatbag select          # only what you typed: AI drafts pasted back, pastes, quotes marked (data/selected.jsonl; distill will read it, the steps below don't yet)
 meatbag redact          # emails, phone numbers, @handles and the names you list out (data/redacted.jsonl)
 meatbag mine tag        # one domain per conversation (local model, resumable)
