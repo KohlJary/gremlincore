@@ -242,6 +242,6 @@ wins, distill made a costume, and we say so.
 3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap. **Claude Code and RSS/Atom built**; newsletter CSV exports aren't.
 4. Locate-by-text and quotecheck fixes (quotes inside quotes). **Built**: `meatbag/locate.py` (an index of the subject's turns; a quote under 80% found is dropped), and quotecheck reads a packed entry's outer quote up to its date.
 5. The extract → merge → pack loop, from the ported reader prompt. **Built** (`meatbag distill`), with a reader prompt written from this design rather than ported (the packing protocol it would come from isn't public). Not yet run on a real corpus.
-6. Ledger seeding.
+6. Ledger seeding. **Built** (`meatbag/seed.py`): every correction distill finds again is a said-ledger candidate, and a short typed "that's it" right after an AI turn is a landed-ledger candidate that points at the AI turn and never copies it. Both go to the distill folder's `ledger/`, and `--into-ledger` appends them to the home's ledgers with the rule each sets left for the subject to write. The spice dial and the tells aren't seeded: they're the subject's own writing about their corrections.
 7. Mechanical redaction, which gates tier 4 entirely. **Built** (`meatbag redact`): emails, phone numbers, @handles and the names in `[filters] redact_names` become placeholders, other people's speakers keep only a hash, and only counts are kept.
 8. The tier 3, 4 and 5 adapters, one at a time, each with a fixture.

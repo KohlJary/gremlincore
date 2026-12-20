@@ -17,7 +17,7 @@ unless you say --into-persona.
   pack     data/distill/drafts/<FILE>.md, one per kind: - "line" (what it carries)
            (date), under "## Distilled from the corpus", marked first draft
 
-  meatbag distill [--reader local|none] [--no-eval] [--into-persona] [--shards N]
+  meatbag distill [--reader local|none] [--no-eval] [--into-persona] [--into-ledger] [--shards N]
 
 The reader is your local model (gremlin.toml [models] local, through Ollama) by
 default; --reader none stops after sharding, so you can see what would be read. Its
@@ -28,8 +28,11 @@ Holdout first: without eval/holdout_convs.json (meatbag holdout) distill refuses
 because it's the step most tempted to peek. --no-eval says you're not running the
 eval, and nothing is held out.
 
-Corrections (kind correction) are packed too; seeding the said ledger from them is the
-next step (build order 6) and isn't done here.
+Corrections (kind correction) are packed too, and seed the said ledger: each one found
+again becomes a candidate in the distill folder's ledger/said.jsonl. The subject's short
+"that's it" right after an AI turn seeds ledger/landed.jsonl the same way (meatbag/seed.py).
+--into-ledger appends the candidates to the home's ledger/, with the rule each one sets
+left for you to write.
 """
 from __future__ import annotations
 
@@ -42,7 +45,7 @@ from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional
 
 from gremlincore.home import config, root
-from meatbag import paths, work_guard
+from meatbag import paths, seed, work_guard
 from meatbag.adapters import is_self
 from meatbag.locate import Index, locate_all
 
@@ -229,9 +232,14 @@ def run(src: Path, held: set, reader: Optional[Reader], work: Path, cfg: Dict, c
     for name, text in drafts.items():
         (d / name).write_text(text)
     (work / "dropped.jsonl").write_text("".join(json.dumps(e) + "\n" for e in dropped))
+    said = seed.said(merged)
+    landed = seed.landed(seed.read_turns(src), held)
+    seed.write(said, work / "ledger" / "said.jsonl")
+    seed.write(landed, work / "ledger" / "landed.jsonl")
     return {"turns": len(own), "shards": len(shards), "read": True, "lines": len(raw), "located": len(kept),
             "dropped": len(dropped), "entries": len(merged),
-            "core": sum(e["standing"] == "core" for e in merged), "files": sorted(drafts)}
+            "core": sum(e["standing"] == "core" for e in merged), "files": sorted(drafts),
+            "said": len(said), "landed": len(landed)}
 
 
 @work_guard
@@ -240,6 +248,8 @@ def main(argv=None):
     ap.add_argument("--reader", choices=["local", "none"], default="local")
     ap.add_argument("--no-eval", action="store_true", help="you're not running the eval: hold nothing out")
     ap.add_argument("--into-persona", action="store_true", help="write the drafts into persona/*.md")
+    ap.add_argument("--into-ledger", action="store_true",
+                    help="append the said and landed candidates to ledger/ (the rule each sets is yours to write)")
     ap.add_argument("--shards", type=int, help="read only the first N shards (a trial run)")
     a = ap.parse_args(argv)
     cfg = config()
@@ -264,6 +274,11 @@ def main(argv=None):
         for name in res["files"]:
             into_persona(root() / "persona", name, (paths.data("distill/drafts") / name).read_text())
         print("written into persona/ under the marker; run meatbag quotecheck on each, then edit.", file=sys.stderr)
+    if res.get("read") and a.into_ledger:
+        for name in ("said", "landed"):
+            n = seed.into_ledger(seed.read_jsonl(paths.data("distill/ledger", f"{name}.jsonl")),
+                                 root() / "ledger" / f"{name}.jsonl")
+            print(f"ledger/{name}.jsonl: {n} new candidate(s); write the rule each one sets.", file=sys.stderr)
     print(json.dumps(res), file=sys.stderr)
 
 
