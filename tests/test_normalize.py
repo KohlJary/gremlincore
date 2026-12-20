@@ -3,7 +3,7 @@ import json
 import zipfile
 from pathlib import Path
 
-from meatbag import normalize
+from meatbag import adapters, normalize
 
 FX = Path(__file__).parent / "fixtures"
 
@@ -103,3 +103,33 @@ def test_feeds_are_your_public_writing_as_text():
     assert t["meta"] == {"feed": "Pat Grills", "author": "Pat"} and t["conv_id"] == "https://example.invalid/brisket"
     atom = list(normalize.turns(FX / "feed.atom.xml"))
     assert atom[0]["text"] == "Charcoal. Next question." and atom[0]["ts"] == "2025-08-01T10:00:00Z"
+
+
+def test_a_markdown_folder_is_your_notes_one_turn_each():
+    vault = FX / "vault"
+    assert adapters.detect(vault).name == "markdown"
+    ts = {t["conv_id"]: t for t in normalize.turns(vault)}
+    assert sorted(ts) == ["Grill notes.md", "posts/2025-07-04-brisket.md", "undated.md"]   # no hidden, template or empty
+    post = ts["posts/2025-07-04-brisket.md"]
+    assert (post["source"], post["role"], post["speaker"]) == ("markdown", "self", "self")
+    assert post["audience"] == "public" and post["title"] == "Twelve hours"                # draft: false
+    assert post["ts"] == "2025-07-04" and post["meta"] == {"date_from": "file name"}
+    assert "my smoker" in post["text"] and "the rub" in post["text"] and "example.invalid" not in post["text"]
+    assert "smoke.png" not in post["text"] and "note to self" not in post["text"] and "tags:" not in post["text"]
+    assert "> Low and slow" in post["text"]                                                # select takes quotes out
+    notes = ts["Grill notes.md"]
+    assert notes["audience"] == "private" and notes["ts"] == "2025-03-02" and notes["title"] == "Grill notes"
+    assert notes["meta"] == {"date_from": "front matter"}
+    assert ts["undated.md"]["ts"] is None and ts["undated.md"]["meta"] == {}                # never the mtime
+
+
+def test_a_folder_of_claude_code_logs_is_still_claude_code(tmp_path):
+    (tmp_path / "README.md").write_text("project notes")
+    (tmp_path / "s.jsonl").write_text((FX / "claude_code_session.jsonl").read_text())
+    assert adapters.detect(tmp_path).name == "claude-code"
+
+
+def test_select_takes_a_notes_quoted_lines_out_of_whats_typed():
+    from meatbag import select_typed
+    post = next(r for r in select_typed.select(normalize.turns(FX / "vault")) if r["conv_id"].startswith("posts/"))
+    assert "Brisket is a lifestyle" in post["meta"]["typed"] and "Low and slow" not in post["meta"]["typed"]

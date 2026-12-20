@@ -29,7 +29,7 @@ import re
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 SCHEMA = 2
 ROLES = ("self", "other", "assistant")
@@ -364,7 +364,83 @@ class Feed(Adapter):
                        text, feed=feed_title, author=_child(e, "creator", "author"))
 
 
-ADAPTERS: List[Adapter] = [ClaudeExport(), ChatGPTExport(), ClaudeCodeLogs(), Feed()]
+# -- tier 2: your own long-form writing: a folder of Markdown ----------------------------
+
+_MD_SUFFIXES = (".md", ".markdown")
+_MD_SKIP = {"node_modules", "templates", "_templates"}
+_FRONT = re.compile(r"\A---[ \t]*\n(.*?)\n---[ \t]*\n", re.S)
+_FILE_DATE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+
+
+def _md_files(path: Path) -> List[Path]:
+    """Notes under path, leaving out hidden folders (.obsidian, .git, .trash) and templates."""
+    out = []
+    for f in sorted(path.rglob("*")):
+        rel = f.relative_to(path).parts
+        if f.suffix.lower() not in _MD_SUFFIXES or not f.is_file():
+            continue
+        if any(p.startswith(".") or p.lower() in _MD_SKIP for p in rel[:-1]) or rel[-1].startswith("."):
+            continue
+        out.append(f)
+    return out
+
+
+def _front(text: str) -> Tuple[Dict[str, str], str]:
+    """YAML front matter's flat keys (title, date, draft...) and the text after it."""
+    m = _FRONT.match(text)
+    if not m:
+        return {}, text
+    keys = {}
+    for line in m.group(1).splitlines():
+        k, sep, v = line.partition(":")
+        if sep and k.strip() and not k.startswith((" ", "\t", "-")):
+            keys[k.strip().lower()] = v.strip().strip("'\"")
+    return keys, text[m.end():]
+
+
+def md_text(s: str) -> str:
+    """Markdown as plain text: links and wikilinks keep their words, images and comments go.
+    Quoted (>) and fenced lines stay: select takes them out of what's typed."""
+    s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
+    s = re.sub(r"!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)", "", s)
+    s = re.sub(r"\[\[([^\]|]*)\|([^\]]*)\]\]", r"\2", s)
+    s = re.sub(r"\[\[([^\]]*)\]\]", r"\1", s)
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    return re.sub(r"\n{3,}", "\n\n", s).strip()
+
+
+class MarkdownFolder(Adapter):
+    """A folder of your own Markdown: a notes vault, a blog kept in git. Each note is one
+    turn, yours. Private unless its front matter says it was published (published: true,
+    or draft: false), because a vault is mostly for you. The date comes from front matter,
+    else a YYYY-MM-DD in the file name, else none: a file's mtime is when it was copied,
+    not written, so it isn't used. meta.date_from says which. Notes can hold other people's
+    words (pasted mail, meeting notes): select and redact handle those as for any export."""
+    name, tier = "markdown", 2
+
+    def sniff(self, path):
+        path = Path(path)
+        return path.is_dir() and bool(_md_files(path))
+
+    def turns(self, path):
+        path = Path(path)
+        for f in _md_files(path):
+            keys, body = _front(f.read_text(errors="ignore"))
+            text = md_text(body)
+            if not text:
+                continue
+            ts, date_from = keys.get("date") or None, "front matter"
+            if not ts:
+                m = _FILE_DATE.search(f.name)
+                ts, date_from = (m.group(1), "file name") if m else (None, None)
+            h1 = re.match(r"#\s+(.+)", body.lstrip())
+            title = keys.get("title") or (h1.group(1).strip() if h1 else f.stem)
+            published = keys.get("published", "").lower() == "true" or keys.get("draft", "").lower() == "false"
+            yield turn("markdown", str(f.relative_to(path)), title, 0, ts, "self", "self",
+                       "public" if published else "private", text, date_from=date_from)
+
+
+ADAPTERS: List[Adapter] = [ClaudeExport(), ChatGPTExport(), ClaudeCodeLogs(), Feed(), MarkdownFolder()]
 
 
 def detect(path) -> Adapter:

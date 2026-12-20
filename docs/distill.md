@@ -89,7 +89,7 @@ your corrections live, and corrections show what you are *not*.
 it's the cleanest voice there is.
 - RSS and Atom feeds: **built** (a saved feed file; each post is a public turn, its HTML as text)
 - Newsletter platform exports (posts CSV plus HTML), WordPress WXR, Medium export, Ghost JSON
-- Markdown folders (notes vaults, blogs-in-git)
+- Markdown folders (notes vaults, blogs-in-git): **built** (one note per turn, private unless its front matter says published; dated from front matter or the file name, never the mtime; hidden folders and templates skipped)
 - Sent mail only, from an mbox (Gmail Takeout). Never the inbox.
 
 **Tier 3: you in public.** Short, performed and quotable.
@@ -239,7 +239,7 @@ wins, distill made a costume, and we say so.
 
 1. Schema v2 and an adapter interface, with the two existing adapters ported to it. **Built** (`meatbag/adapters.py`): `normalize` picks the adapter that recognises a file, and v1 turns files still read (`is_self`).
 2. `select`: paste and echo detection, plus voice diarization with subject confirmation. **Built**: pastes, quotes and echoes (`meatbag select`), by turn and by line; voices (`meatbag voices`): declarations as labeled examples, a fingerprint that proposes, the subject decides, and `select` takes confirmed turns out of the subject's mouth. The people graph across platforms isn't built.
-3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap. **Claude Code and RSS/Atom built**; newsletter CSV exports aren't.
+3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap. **Claude Code, RSS/Atom and Markdown folders built**; newsletter CSV exports aren't.
 4. Locate-by-text and quotecheck fixes (quotes inside quotes). **Built**: `meatbag/locate.py` (an index of the subject's turns; a quote under 80% found is dropped), and quotecheck reads a packed entry's outer quote up to its date.
 5. The extract → merge → pack loop, from the ported reader prompt. **Built** (`meatbag distill`), with a reader prompt written from this design rather than ported (the packing protocol it would come from isn't public). Not yet run on a real corpus.
 6. Ledger seeding. **Built** (`meatbag/seed.py`): every correction distill finds again is a said-ledger candidate, and a short typed "that's it" right after an AI turn is a landed-ledger candidate that points at the AI turn and never copies it. Both go to the distill folder's `ledger/`, and `--into-ledger` appends them to the home's ledgers with the rule each sets left for the subject to write. The spice dial and the tells aren't seeded: they're the subject's own writing about their corrections.
