@@ -135,13 +135,16 @@ def decisions(path: Optional[Path] = None) -> Dict[str, str]:
     return out
 
 
-def apply(t: Dict, decided: Dict[str, str]) -> Dict:
-    """A turn you said is another voice's leaves your mouth: role other, its speaker hashed."""
+def apply(t: Dict, decided: Dict[str, str], graph: Optional[Dict] = None) -> Dict:
+    """A turn you said is another voice's leaves your mouth: role other, its speaker hashed
+    (the voice's entity, once meatbag people has it in the graph)."""
     who = decided.get(ref(t))
     if not who or who == "self" or not is_self(t):
         return t
+    from meatbag.people import VOICE, speaker_for
     t = dict(t, meta=dict(t.get("meta") or {}))
-    t["role"], t["speaker"], t["kind"] = "other", speaker_id("voice", who), None
+    t["role"], t["kind"] = "other", None
+    t["speaker"] = speaker_for(graph, VOICE, who) or speaker_id("voice", who)
     t["meta"]["voice"] = "confirmed other"
     t["meta"].pop("typed", None)
     return t

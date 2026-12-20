@@ -118,7 +118,7 @@ def classify(t: Dict, prev_ai: Set[tuple], owner: Optional[str] = None) -> Dict:
 
 
 def select(turns: Iterable[Dict], owner: Optional[str] = None,
-           decided: Optional[Dict[str, str]] = None) -> Iterator[Dict]:
+           decided: Optional[Dict[str, str]] = None, graph: Optional[Dict] = None) -> Iterator[Dict]:
     """Every turn, in order, your own classified against the AI turn just before it. Turns
     you confirmed are another voice's (meatbag voices) leave your mouth first."""
     from meatbag.voices import apply
@@ -126,7 +126,7 @@ def select(turns: Iterable[Dict], owner: Optional[str] = None,
     conv = None
     for t in turns:
         if decided:
-            t = apply(t, decided)
+            t = apply(t, decided, graph)
         if t.get("conv_id") != conv:
             conv, prev_ai = t.get("conv_id"), set()
         out = classify(t, prev_ai, owner)
@@ -148,8 +148,9 @@ def main(argv=None):
     kinds: Counter = Counter()
     words: Counter = Counter()
     with src.open() as f, out.open("w") as g:
+        from meatbag import people
         from meatbag.voices import decisions
-        for t in select((json.loads(l) for l in f if l.strip()), decided=decisions()):
+        for t in select((json.loads(l) for l in f if l.strip()), decided=decisions(), graph=people.load()):
             g.write(json.dumps(t) + "\n")
             if t.get("kind"):
                 kinds[t["kind"]] += 1

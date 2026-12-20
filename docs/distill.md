@@ -1,9 +1,10 @@
 # meatbag distill: design
 
-Status: steps 1-5 and 7 of the build order below are built: turn schema v2 and
-adapters (Claude, ChatGPT, Claude Code, RSS/Atom), `select` with `voices`, locate and
-quotecheck, `distill` (extract, merge, pack) and `redact`. `distill` hasn't been run on
-a real corpus yet. Steps 6 and 8, and the cross-platform people graph, aren't built.
+Status: steps 1-7 of the build order below are built: turn schema v2 and adapters
+(Claude, ChatGPT, Claude Code, RSS/Atom, a Markdown folder), `select` with `voices`,
+locate and quotecheck, `distill` (extract, merge, pack, ledger seeding), `redact`, and
+the cross-platform people graph (`meatbag people`). `distill` hasn't been run on a real
+corpus yet. Step 8's other adapters wait on real exports to check them against.
 The design was built from one person's year of doing it by hand, the first working
 persona, its blind tests and its mistakes.
 
@@ -238,7 +239,7 @@ wins, distill made a costume, and we say so.
 ## Build order
 
 1. Schema v2 and an adapter interface, with the two existing adapters ported to it. **Built** (`meatbag/adapters.py`): `normalize` picks the adapter that recognises a file, and v1 turns files still read (`is_self`).
-2. `select`: paste and echo detection, plus voice diarization with subject confirmation. **Built**: pastes, quotes and echoes (`meatbag select`), by turn and by line; voices (`meatbag voices`): declarations as labeled examples, a fingerprint that proposes, the subject decides, and `select` takes confirmed turns out of the subject's mouth. The people graph across platforms isn't built.
+2. `select`: paste and echo detection, plus voice diarization with subject confirmation. **Built**: pastes, quotes and echoes (`meatbag select`), by turn and by line; voices (`meatbag voices`): declarations as labeled examples, a fingerprint that proposes, the subject decides, and `select` takes confirmed turns out of the subject's mouth. The people graph across platforms (`meatbag people`) is built: handles resolve to entities, matches are proposed and the subject merges, confirmed voices become entities, and select and redact carry the entity's hash.
 3. Claude Code and newsletter/RSS adapters: tier 1 and tier 2, both cheap. **Claude Code, RSS/Atom and Markdown folders built**; newsletter CSV exports aren't.
 4. Locate-by-text and quotecheck fixes (quotes inside quotes). **Built**: `meatbag/locate.py` (an index of the subject's turns; a quote under 80% found is dropped), and quotecheck reads a packed entry's outer quote up to its date.
 5. The extract → merge → pack loop, from the ported reader prompt. **Built** (`meatbag distill`), with a reader prompt written from this design rather than ported (the packing protocol it would come from isn't public). Not yet run on a real corpus.

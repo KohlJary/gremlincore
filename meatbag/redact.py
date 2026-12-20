@@ -11,8 +11,9 @@ placeholder that says what was there.
     dates or year ranges) -> [phone]
   - @handles (not an email's @) -> [@handle]
   - names listed in gremlin.toml [filters] redact_names, whole words, any case -> [person]
-  - other people's speaker names: a turn whose role is "other" keeps only its hashed
-    speaker id (adapters.speaker_id), never a name
+  - other people's speaker names: a turn whose role is "other" keeps only a hash, never a
+    name: its entity's (meatbag people) when the graph knows the speaker, else
+    adapters.speaker_id of platform and handle
 
 The subject's own details are redacted too: a persona doesn't need its owner's phone
 number, and a pattern can't tell whose number it is. Counts of what was redacted go in
@@ -31,8 +32,9 @@ from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 
 from gremlincore.home import config, root
-from meatbag import work_guard
+from meatbag import people, work_guard
 from meatbag.adapters import speaker_id
+from meatbag.people import speaker_for
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 PHONE = re.compile(r"(?<![\w/.-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?)?\d{2,4}(?:[\s.-]\d{2,4}){1,4}(?![\w/-])")
@@ -77,7 +79,7 @@ def redact_text(text: str, names: Optional[re.Pattern] = None) -> Tuple[str, Cou
     return text, c
 
 
-def redact_turn(t: Dict, names: Optional[re.Pattern] = None) -> Dict:
+def redact_turn(t: Dict, names: Optional[re.Pattern] = None, graph: Optional[Dict] = None) -> Dict:
     t = dict(t, meta=dict(t.get("meta") or {}))
     total: Counter = Counter()
     text, c = redact_text(t.get("text") or "", names)
@@ -85,8 +87,9 @@ def redact_turn(t: Dict, names: Optional[re.Pattern] = None) -> Dict:
     total += c
     if t["meta"].get("typed"):
         t["meta"]["typed"], _ = redact_text(t["meta"]["typed"], names)
-    if t.get("role") == "other" and not str(t.get("speaker") or "").startswith("h:"):
-        t["speaker"] = speaker_id(t.get("source") or "", str(t.get("speaker") or ""))
+    if t.get("role") == "other" and not str(t.get("speaker") or "").startswith(("h:", "e:")):
+        platform, handle = t.get("source") or "", str(t.get("speaker") or "")
+        t["speaker"] = speaker_for(graph, platform, handle) or speaker_id(platform, handle)
         total["speaker"] += 1
     if t.get("title"):
         t["title"], c2 = redact_text(t["title"], names)
@@ -96,10 +99,10 @@ def redact_turn(t: Dict, names: Optional[re.Pattern] = None) -> Dict:
     return t
 
 
-def redact(turns: Iterable[Dict], names: Iterable[str] = ()) -> Iterator[Dict]:
+def redact(turns: Iterable[Dict], names: Iterable[str] = (), graph: Optional[Dict] = None) -> Iterator[Dict]:
     pat = names_pattern(names)
     for t in turns:
-        yield redact_turn(t, pat)
+        yield redact_turn(t, pat, graph)
 
 
 @work_guard
@@ -116,7 +119,7 @@ def main(argv=None):
     total: Counter = Counter()
     n = 0
     with src.open() as f, out.open("w") as g:
-        for t in redact((json.loads(l) for l in f if l.strip()), names):
+        for t in redact((json.loads(l) for l in f if l.strip()), names, people.load()):
             g.write(json.dumps(t) + "\n")
             total.update((t.get("meta") or {}).get("redacted") or {})
             n += 1
